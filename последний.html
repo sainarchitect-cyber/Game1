@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Музыкальный Эрудит: Великий Квест</title>
+    <style>
+        :root {
+            --primary: #FF5722;
+            --primary-hover: #E64A19;
+            --secondary: #4CAF50;
+            --background: #FFEB3B;
+            --card-bg: #FFFFFF;
+            --text: #212121;
+            --text-light: #757575;
+            --shadow: 0 10px 20px rgba(0,0,0,0.15);
+            --radius: 24px;
+            --font: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: var(--font);
+            background: radial-gradient(circle, #FFF9C4, #FBC02D);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 900px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 6px solid #3F51B5;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-height: 620px;
+        }
+
+        /* Индикатор прогресса */
+        #progress-container {
+            width: 100%;
+            height: 16px;
+            background: #E0E0E0;
+            position: relative;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.2s ease;
+        }
+
+        /* Верхняя панель HUD */
+        #hud {
+            background: #3F51B5;
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.18);
+            padding: 6px 14px;
+            border-radius: 20px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        /* Экраны */
+        .screen {
+            display: none;
+            padding: 25px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            text-align: center;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Типографика */
+        h1 {
+            font-size: 2.6rem;
+            color: #3F51B5;
+            margin-bottom: 15px;
+            text-shadow: 3px 3px 0px #FFF, 4px 4px 0px #212121;
+            text-transform: uppercase;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #009688;
+        }
+
+        p {
+            font-size: 1.15rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            color: #424242;
+            max-width: 650px;
+        }
+
+        /* Кнопки */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #BF360C;
+            transition: all 0.1s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(2px);
+            box-shadow: 0 4px 0 #BF360C;
+        }
+
+        .btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #BF360C;
+        }
+
+        /* Контент вопроса */
+        .quest-box {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #212121;
+            background: #F5F5F5;
+            padding: 20px;
+            border-radius: 16px;
+            border-left: 6px solid #3F51B5;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Варианты ответов */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            width: 100%;
+        }
+
+        @media (max-width: 650px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            h1 { font-size: 1.9rem; }
+            h2 { font-size: 1.2rem; }
+            .question-text { font-size: 1.15rem; }
+        }
+
+        .option-btn {
+            background: #FFFFFF;
+            border: 3px solid #E0E0E0;
+            padding: 16px 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: center;
+            color: var(--text);
+            box-shadow: 0 5px 0 #E0E0E0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .option-btn:hover {
+            border-color: #3F51B5;
+            background: #E8EAF6;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #C5CAE9;
+        }
+
+        .option-btn.correct {
+            background: #C8E6C9 !important;
+            border-color: #4CAF50 !important;
+            box-shadow: 0 5px 0 #81C784 !important;
+            color: #2E7D32;
+        }
+
+        .option-btn.wrong {
+            background: #FFCDD2 !important;
+            border-color: #F44336 !important;
+            box-shadow: 0 5px 0 #E57373 !important;
+            color: #C62828;
+        }
+
+        /* Интерактивный холст для нот */
+        #notation-canvas {
+            background: #FFF;
+            border: 3px solid #CFD8DC;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            max-width: 100%;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        /* Поп-ап обратной связи */
+        .feedback-pop {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 22px 45px;
+            border-radius: 20px;
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+        }
+
+        /* Итоговая статистика */
+        .stats-table {
+            width: 100%;
+            max-width: 450px;
+            margin: 20px 0;
+            border-collapse: collapse;
+            font-size: 1.15rem;
+            background: #F9F9F9;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .stats-table td {
+            padding: 14px 20px;
+            border-bottom: 1px solid #E0E0E0;
+            text-align: left;
+        }
+
+        .stats-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .stats-table td:last-child {
+            text-align: right;
+            font-weight: bold;
+            color: #3F51B5;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Шкала общего прогресса -->
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <!-- Игровая панель параметров (HUD) -->
+        <div id="hud">
+            <div class="hud-item">Прогресс: <span id="hud-quest">1/60</span></div>
+            <div class="hud-item">Таймер: <span id="hud-timer">15:00</span></div>
+            <div class="hud-item">Счет: <span id="hud-score">0</span></div>
+            <div class="hud-item">Жизни: <span id="hud-lives">❤️❤️❤️</span></div>
+        </div>
+
+        <!-- СТАРТОВЫЙ ЭКРАН -->
+        <div id="screen-start" class="screen active">
+            <h1>Музыкальный Эрудит</h1>
+            <h2>Интерактивный Квест-Марафон по Музыкальной Грамоте</h2>
+            <p>Готов ли ты пройти грандиозное испытание из 60 уровней? Квест охватывает теорию нот, великих композиторов, мировые жанры, а также богатую культуру и музыкальные традиции Казахстана. <br><br><b>Правила:</b> 15 минут времени, 3 жизни, за точные ответы начисляются дополнительные очки!</p>
+            <button class="btn" onclick="game.start()">Начать марафон</button>
+            <div id="best-score-display" style="margin-top: 20px; font-weight: bold; color: #3F51B5; font-size: 1.1rem;"></div>
+        </div>
+
+        <!-- ИГРОВОЙ ЭКРАН -->
+        <div id="screen-game" class="screen">
+            <canvas id="notation-canvas" width="550" height="150"></canvas>
+            
+            <div class="quest-box">
+                <div id="question-text" class="question-text">Загрузка задания...</div>
+                <div id="options-box" class="options-grid">
+                    <!-- Генерируется скриптом -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ЭКРАН РЕЗУЛЬТАТОВ -->
+        <div id="screen-result" class="screen">
+            <h1 id="result-title">Результаты Квеста</h1>
+            <p id="result-message">Ты проделал огромный путь в мире искусства!</p>
+            
+            <table class="stats-table">
+                <tr>
+                    <td>Итоговый счет:</td>
+                    <td id="res-score">0</td>
+                </tr>
+                <tr>
+                    <td>Пройдено заданий:</td>
+                    <td id="res-correct">0/60</td>
+                </tr>
+                <tr>
+                    <td>Время в запасе:</td>
+                    <td id="res-time">00:00</td>
+                </tr>
+            </table>
+
+            <button class="btn" onclick="game.restart()">Пройти снова</button>
+        </div>
+    </div>
+
+    <!-- Всплывающий индикатор ответа -->
+    <div id="feedback" class="feedback-pop">Верно!</div>
+
+    <script>
+        /**
+         * АВТОНОМНЫЙ АУДИО-ДВИЖОК (Web Audio API)
+         */
+        const AudioEngine = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playSuccess() {
+                this.init();
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                osc.frequency.setValueAtTime(1046.50, now + 0.24); // C6
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.45);
+            },
+            playFailure() {
+                this.init();
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.35);
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            },
+            playWin() {
+                this.init();
+                let now = this.ctx.currentTime;
+                let scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50];
+                scale.forEach((f, i) => {
+                    let osc = this.ctx.createOscillator();
+                    let gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now + i * 0.07);
+                    gain.gain.setValueAtTime(0.15, now + i * 0.07);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.07 + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.07);
+                    osc.stop(now + i * 0.07 + 0.2);
+                });
+            },
+            playOver() {
+                this.init();
+                let now = this.ctx.currentTime;
+                let osc = this.ctx.createOscillator();
+                let gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.setValueAtTime(90, now + 0.25);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            }
+        };
+
+        /**
+         * БАЗА ДАННЫХ ИЗ 60 ЗАДАНИЙ
+         */
+        const questionsDatabase = [
+            // ТЕМА 1: Скрипичный ключ и нотоносец (1-8)
+            { type: "text", q: "Какое второе название носит скрипичный ключ?", a: ["Ключ До", "Ключ Фа", "Ключ Соль", "Ключ Ля"], c: 2 },
+            { type: "text", q: "Где берет свое начало завиток скрипичного ключа?", a: ["На первой линейке", "На второй линейке", "На третьей линейке", "Вне нотного стана"], c: 1 },
+            { type: "text", q: "Сколько параллельных горизонтальных линеек образуют нотный стан?", a: ["Четыре", "Пять", "Шесть", "Три"], c: 1 },
+            { type: "text", q: "В какую сторону обычно считаются линейки нотного стана?", a: ["Сверху вниз", "Снизу вверх", "Слева направо", "Справа налево"], c: 1 },
+            { type: "text", q: "Для записи каких звуков в основном применяется скрипичный ключ?", a: ["Низких и басовых", "Высоких и средних", "Только шумовых", "Только звуков ультразвуковой частоты"], c: 1 },
+            { type: "text", q: "Что такое добавочные линейки нотоносца?", a: ["Линейки для записи текста", "Короткие линии, дорисовываемые снизу или сверху для очень низких/высоких нот", "Линии для разделения тактов", "Знаки изменения громкости"], c: 1 },
+            { type: "text", q: "Какая нота пишется прямо под первой основной линейкой в скрипичном ключе?", a: ["До", "Ми", "Ре", "Фа"], c: 2 },
+            { type: "text", q: "Какая нота занимает место на первой добавочной линейке снизу?", a: ["Ля", "До первой октавы", "Соль", "Си"], c: 1 },
+
+            // ТЕМА 2: Восходящая и нисходящая гамма До-мажор на Canvas (9-20)
+            { type: "canvas", note: "до", q: "Определи ноту, изображенную на добавочной линейке снизу:", a: ["Ре", "До", "Ми", "Си"], c: 1 },
+            { type: "canvas", note: "ре", q: "Какая нота расположилась уютно прямо под первой основной линейкой?", a: ["Фа", "До", "Ми", "Ре"], c: 3 },
+            { type: "canvas", note: "ми", q: "Какая нота пересекается самой первой (нижней) основной линией?", a: ["Ми", "Соль", "Ре", "До"], c: 0 },
+            { type: "canvas", note: "фа", q: "Какая нота находится в промежутке между первой и второй линейками?", a: ["Соль", "Ля", "Фа", "Ми"], c: 2 },
+            { type: "canvas", note: "соль", q: "Внимательно посмотри на вторую линейку. Какая нота на ней закреплена?", a: ["Си", "Соль", "Фа", "Ре"], c: 1 },
+            { type: "canvas", note: "ля", q: "Какая нота находится в промежутке между второй и третьей линейками нотоносца?", a: ["Си", "До", "Соль", "Ля"], c: 3 },
+            { type: "canvas", note: "си", q: "Какую ноту делит пополам третья (центральная) линейка нотного стана?", a: ["Си", "Ля", "До", "Ре"], c: 0 },
+            { type: "text", q: "Продолжи восходящую последовательность звуков: До, Ре, Ми, Фа...", a: ["Ля, Си", "Соль, Ля, Си", "Си, Ля, Соль", "Соль, Си, Ля"], c: 1 },
+            { type: "text", q: "Какая нота окажется следующей, если двигаться вниз по звукам: До, Си, Ля...", a: ["Фа", "Ми", "Соль", "Ре"], c: 2 },
+            { type: "text", q: "Какая нота стоит выше всех остальных в пределах одной стандартной семиступенной гаммы от До до До?", a: ["Ля", "Соль", "Си", "Фа"], c: 2 },
+            { type: "text", q: "Какое расстояние по счёту ступеней разделяет самую нижнюю До и самую верхнюю До?", a: ["Третья ступень", "Пятая ступень", "Восьмая ступень", "Седьмая ступень"], c: 2 },
+            { type: "text", q: "В белой клавишной последовательности от ноты До до ноты Си включительно сколько всего основных звуков?", a: ["Пять", "Семь", "Восемь", "Двенадцать"], c: 1 },
+
+            // ТЕМА 3: Длительности нот (21-30)
+            { type: "text", q: "Какая музыкальная длительность выглядит как незакрашенный кружок без вертикальной палочки?", a: ["Четвертная", "Половинная", "Восьмая", "Целая"], c: 3 },
+            { type: "text", q: "Какая длительность ровно в два раза короче целой ноты?", a: ["Четвертная", "Половинная", "Восьмая", "Шестнадцатая"], c: 1 },
+            { type: "text", q: "Как визуально отличить четвертную ноту от половинной?", a: ["Она имеет флажок", "Ее головка полностью закрашена черным", "У нее нет штиля", "Она в два раза больше"], c: 1 },
+            { type: "text", q: "Сколько четвертных нот суммарно составляют по времени звучания одну целую ноту?", a: ["Две", "Четыре", "Восемь", "Шестнадцать"], c: 1 },
+            { type: "text", q: "Что добавляется к штилю четвертной ноты, чтобы превратить её в восьмую?", a: ["Второй кружок", "Точка сбоку", "Флажок или общая перекладина", "Звездочка"], c: 2 },
+            { type: "text", q: "Сколько восьмых нот помещается в одной половинной ноте?", a: ["Две", "Четыре", "Шесть", "Восемь"], c: 1 },
+            { type: "text", q: "Какая из перечисленных длительностей имеет два флажка на своем штиле?", a: ["Восьмая", "Шестнадцатая", "Четвертная", "Половинная"], c: 1 },
+            { type: "text", q: "Сколько шестнадцатых нот нужно объединить, чтобы получить длительность одной четвертной ноты?", a: ["Две", "Четыре", "Восемь", "Три"], c: 1 },
+            { type: "text", q: "Если музыкальный счет в такте идет ровно до четырех, сколько четвертных нот должно быть внутри?", a: ["2", "3", "4", "5"], c: 2 },
+            { type: "text", q: "Какое математическое равенство верно для длительностей?", a: ["1 Четвертная = 4 Восьмых", "1 Половинная = 2 Четвертные", "1 Целая = 3 Половинные", "1 Восьмая = 2 Шестнадцатые"], c: 1 },
+
+            // ТЕМА 4: Музыкальные жанры (31-38)
+            { type: "text", q: "Какое грандиозное музыкально-театральное произведение сочетает в себе вокальное мастерство, оркестровую музыку и сценическое действие?", a: ["Соната", "Симфония", "Опера", "Кюй"], c: 2 },
+            { type: "text", q: "К какому жанру относится традиционная казахская инструментальная пьеса, исполняемая на домбре или кобызе?", a: ["Айтыс", "Кюй", "Опера", "Терме"], c: 1 },
+            { type: "text", q: "Как называется песенно-поэтическое состязание двух импровизаторов (акынов) под аккомпанемент домбры?", a: ["Жыр", "Кюй", "Айтыс", "Толгау"], c: 2 },
+            { type: "text", q: "Жанр вокальной музыки, в котором небольшое стихотворение поется под простой и запоминающийся музыкальный аккомпанемент:", a: ["Песня", "Концерт", "Квартет", "Балет"], c: 0 },
+            { type: "text", q: "Какой инструментальный жанр предназначен для сопровождения и организации движения людей, имеющий четкий, мерный ритм?", a: ["Вальс", "Ноктюрн", "Марш", "Прелюдия"], c: 2 },
+            { type: "text", q: "Что представляет собой балет как музыкально-театральный жанр?", a: ["Спектакль, где все поют", "Спектакль, где содержание выражается через танец и движения под музыку", "Инструментальный концерт", "Выставка картин под музыку"], c: 1 },
+            { type: "text", q: "Как называется музыкальное произведение, предназначенное для исполнения большим симфоническим оркестром, обычно состоящее из 4 частей?", a: ["Кюй", "Соната", "Симфония", "Романс"], c: 2 },
+            { type: "text", q: "Какой камерный вокальный жанр близок к песне, но отличается более выразительной связью музыки с лирическим текстом?", a: ["Романс", "Кюй", "Марш", "Оратория"], c: 0 },
+
+            // ТЕМА 5: Виды игры на домбре (39-42)
+            { type: "text", q: "Как называется стиль исполнения кюев, отличающийся стремительным, мощным и динамичным звучанием, характерный для Западного Казахстана?", a: ["Шертпе", "Токпе", "Терме", "Айтыс"], c: 1 },
+            { type: "text", q: "Для какого стиля исполнения кюев характерно мягкое, щипковое, плавное и лиричное звучание (Восточный и Центральный Казахстан)?", a: ["Токпе", "Шертпе", "Жыр", "Оркестровый"], c: 1 },
+            { type: "text", q: "Какое главное техническое различие между стилями токпе и шертпе?", a: ["В токпе используют смычок", "В токпе играют кистью руки (взмахами), а в шертпе — щипками пальцев", "В шертпе играют только медиатором", "Стиль токпе исполняется исключительно на кобызе"], c: 1 },
+            { type: "text", q: "Ярким и величайшим представителем какого стиля игры на домбре является знаменитый композитор Курмангазы?", a: ["Шертпе", "Токпе", "Эстрадного стиля", "Старинного барокко"], c: 1 },
+
+            // ТЕМА 6: Конструкция юрты (43-46)
+            { type: "text", q: "Как называется купольное решетчатое навершие юрты, являющееся символом дома и семейного очага?", a: ["Уык", "Кереге", "Шанырак", "Сык"], c: 2 },
+            { type: "text", q: "Какая часть юрты представляет собой изогнутые жерди, скрепляющие решетчатые стены с верхним ободом?", a: ["Кереге", "Уык", "Шанырак", "Босага"], c: 1 },
+            { type: "text", q: "Как называются раздвижные решетчатые деревянные стены, составляющие круглую основу юрты?", a: ["Уык", "Кереге", "Шанырак", "Тундик"], c: 1 },
+            { type: "text", q: "В каком порядке соединяются элементы каркаса юрты снизу вверх?", a: ["Шанырак -> Уык -> Кереге", "Кереге -> Уык -> Шанырак", "Уык -> Кереге -> Шанырак", "Кереге -> Шанырак -> Уык"], c: 1 },
+
+            // ТЕМА 7: Великие и известные композиторы (47-53)
+            { type: "text", q: "Какого немецкого композитора старых времен называют величайшим мастером многоголосия и автором сложных органных произведений?", a: ["Моцарт", "И. С. Бах", "Майкл Джексон", "Курмангазы"], c: 1 },
+            { type: "text", q: "Кто написал культовые кюи 'Адай' и 'Сарыарка', ставшие вершиной казахской инструментальной музыки?", a: ["Абай Кунанбаев", "Курмангазы Сагырбайулы", "Таттимбет", "Моцарт"], c: 1 },
+            { type: "text", q: "Какой австрийский композитор-вундеркинд написал всемирно известные оперы 'Свадьба Фигаро' и 'Волшебная флейта'?", a: ["И. С. Бах", "В. А. Моцарт", "Майкл Джексон", "Абай"], c: 1 },
+            { type: "text", q: "Великий казахский поэт, мыслитель и композитор, автор знаменитой песни 'Айттым сәлем, Қаламқас':", a: ["Курмангазы", "Абай Кунанбаев", "Шокан Валиханов", "И. С. Бах"], c: 1 },
+            { type: "text", q: "Кого во всем мире называют легендарным 'Королем поп-музыки', автором знаменитого альбома Thriller?", a: ["Вольфганг Моцарт", "Майкл Джексон", "Иоганн Бах", "Курмангазы"], c: 1 },
+            { type: "text", q: "Какое музыкальное наследие оставил после себя Курмангазы?", a: ["Более 60 гениальных кюев для домбры", "Несколько крупных классических опер", "Сборники органных прелюдий", "Поп-альбомы с танцевальной музыкой"], c: 0 },
+            { type: "text", q: "Какую уникальную роль сыграл Абай Кунанбаев в музыке?", a: ["Он создал стиль Токпе", "Он перекладывал стихи на изящные мелодии, создав новый стиль лирической песни", "Он изобрел балалайку", "Он дирижировал оркестром"], c: 1 },
+
+            // ТЕМА 8: Музыкальные инструменты народов Казахстана (54-60)
+            { type: "text", q: "Какой двухструнный щипковый инструмент является главным национальным музыкальным символом казахов?", a: ["Гармонь", "Балалайка", "Домбра", "Гитара"], c: 2 },
+            { type: "text", q: "Назовите традиционный русский народный трехструнный щипковый инструмент с треугольным корпусом:", a: ["Домбра", "Балалайка", "Гармонь", "Кобыз"], c: 1 },
+            { type: "text", q: "Какой клавишно-духовой инструмент с мехами очень популярен в татарской и русской музыкальной культуре?", a: ["Гармонь", "Домбра", "Балалайка", "Шертер"], c: 0 },
+            { type: "text", q: "Древний казахский смычковый инструмент с ковшеобразным корпусом, струны которого делаются из конского волоса:", a: ["Домбра", "Кобыз", "Жетыген", "Балалайка"], c: 1 },
+            { type: "text", q: "Казахский многострунный щипковый инструмент, внешне напоминающий гусли или длинный деревянный ящик со струнами:", a: ["Кобыз", "Жетыген", "Асатаяк", "Гармонь"], c: 1 },
+            { type: "text", q: "Какой инструмент относится к духовым традиционным инструментам казахского народа?", a: ["Сыбызгы", "Дангыра", "Домбра", "Балалайка"], c: 0 },
+            { type: "text", q: "Что объединяет все музыкальные инструменты разных народов, проживающих в Казахстане?", a: ["Они сделаны из металла", "Они звучат абсолютно одинаково", "Они формируют единую богатую и дружную культуру искусства Казахстана", "Они используются только на охоте"], c: 2 }
+        ];
+
+        /**
+         * УПРАВЛЕНИЕ ИГРОВЫМ ПРОЦЕССОМ
+         */
+        const game = {
+            currentQuestIndex: 0,
+            score: 0,
+            lives: 3,
+            totalQuests: questionsDatabase.length,
+            timerLimit: 15 * 60, // 15 минут в секундах
+            timerSeconds: 0,
+            timerInterval: null,
+            canAnswer: true,
+
+            init() {
+                this.loadBestScore();
+            },
+
+            start() {
+                this.currentQuestIndex = 0;
+                this.score = 0;
+                this.lives = 3;
+                this.timerSeconds = this.timerLimit;
+                this.canAnswer = true;
+
+                this.switchScreen('screen-game');
+                this.updateHUD();
+                this.startTimer();
+                this.loadQuestion();
+            },
+
+            restart() {
+                this.switchScreen('screen-start');
+                this.loadBestScore();
+            },
+
+            switchScreen(screenId) {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById(screenId).classList.add('active');
+            },
+
+            startTimer() {
+                clearInterval(this.timerInterval);
+                this.timerInterval = setInterval(() => {
+                    this.timerSeconds--;
+                    this.updateTimerDisplay();
+
+                    if (this.timerSeconds <= 0) {
+                        this.endGame(false, "Время вышло! Попробуй действовать быстрее.");
+                    }
+                }, 1000);
+            },
+
+            updateTimerDisplay() {
+                let m = Math.floor(this.timerSeconds / 60);
+                let s = this.timerSeconds % 60;
+                document.getElementById('hud-timer').innerText = 
+                    `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            },
+
+            updateHUD() {
+                document.getElementById('hud-quest').innerText = `${this.currentQuestIndex + 1}/${this.totalQuests}`;
+                document.getElementById('hud-score').innerText = this.score;
+                document.getElementById('hud-lives').innerText = '❤️'.repeat(this.lives) + '🖤'.repeat(3 - this.lives);
+                
+                // Рассчитываем точный процент прогресса
+                let prg = (this.currentQuestIndex / this.totalQuests) * 100;
+                document.getElementById('progress-bar').style.width = `${prg}%`;
+            },
+
+            loadQuestion() {
+                this.canAnswer = true;
+                let qData = questionsDatabase[this.currentQuestIndex];
+                
+                // Отображение текста вопроса
+                document.getElementById('question-text').innerText = qData.q;
+                
+                // Рендеринг Canvas, если вопрос визуальный
+                let canvas = document.getElementById('notation-canvas');
+                if (qData.type === 'canvas') {
+                    canvas.style.display = 'block';
+                    this.drawNoteOnCanvas(qData.note);
+                } else {
+                    canvas.style.display = 'none';
+                }
+
+                // Создание кнопок ответов
+                let optionsBox = document.getElementById('options-box');
+                optionsBox.innerHTML = '';
+                qData.a.forEach((opt, idx) => {
+                    let btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerText = opt;
+                    btn.onclick = () => this.handleAnswer(idx, btn);
+                    optionsBox.appendChild(btn);
+                });
+
+                this.updateHUD();
+            },
+
+            handleAnswer(chosenIdx, clickedBtn) {
+                if (!this.canAnswer) return;
+                this.canAnswer = false;
+
+                let qData = questionsDatabase[this.currentQuestIndex];
+                let isCorrect = (chosenIdx === qData.c);
+
+                if (isCorrect) {
+                    AudioEngine.playSuccess();
+                    clickedBtn.classList.add('correct');
+                    // Базовые очки + бонус за жизни
+                    this.score += 100 + (this.lives * 15);
+                    this.showFeedbackPop(true);
+                } else {
+                    AudioEngine.playFailure();
+                    clickedBtn.classList.add('wrong');
+                    // Автоматически подсвечиваем верный вариант
+                    document.getElementById('options-box').children[qData.c].classList.add('correct');
+                    this.lives--;
+                    this.showFeedbackPop(false);
+                }
+
+                setTimeout(() => {
+                    if (this.lives <= 0) {
+                        this.endGame(false, "У тебя закончились жизни! Повтори материал и попробуй снова.");
+                    } else {
+                        this.currentQuestIndex++;
+                        if (this.currentQuestIndex >= this.totalQuests) {
+                            this.endGame(true);
+                        } else {
+                            this.loadQuestion();
+                        }
+                    }
+                }, 1400);
+            },
+
+            showFeedbackPop(isCorrect) {
+                let f = document.getElementById('feedback');
+                f.innerText = isCorrect ? "Верно! Потрясающе" : "Ой, ошибка! Внимательнее";
+                f.style.background = isCorrect ? "#4CAF50" : "#F44336";
+                f.style.display = "block";
+                setTimeout(() => { f.style.display = "none"; }, 900);
+            },
+
+            drawNoteOnCanvas(note) {
+                let canvas = document.getElementById('notation-canvas');
+                let ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Отрисовка нотного стана (5 линеек)
+                ctx.strokeStyle = '#455A64';
+                ctx.lineWidth = 2;
+                let startY = 35;
+                let lineSpacing = 16;
+
+                for (let i = 0; i < 5; i++) {
+                    let y = startY + i * lineSpacing;
+                    ctx.beginPath();
+                    ctx.moveTo(20, y);
+                    ctx.lineTo(530, y);
+                    ctx.stroke();
+                }
+
+                // Отрисовка значка скрипичного ключа
+                ctx.fillStyle = '#3F51B5';
+                ctx.font = 'bold 58px Georgia';
+                ctx.fillText('🎼', 35, startY + lineSpacing * 3.6);
+
+                // Позиционная карта высот для До-мажор
+                const noteMapY = {
+                    "до": startY + lineSpacing * 5,   // Добавочная снизу
+                    "ре": startY + lineSpacing * 4.5, // Под 1-й линией
+                    "ми": startY + lineSpacing * 4,   // На 1-й линии
+                    "фа": startY + lineSpacing * 3.5, // Между 1-й и 2-й
+                    "соль": startY + lineSpacing * 3, // На 2-й линии
+                    "ля": startY + lineSpacing * 2.5, // Между 2-й и 3-й
+                    "си": startY + lineSpacing * 2    // На 3-й линии
+                };
+
+                let targetY = noteMapY[note];
+                let centerX = 280;
+
+                // Если попали на "до", дорисовываем дополнительную короткую линию
+                if (note === "до") {
+                    ctx.strokeStyle = '#212121';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 24, targetY);
+                    ctx.lineTo(centerX + 24, targetY);
+                    ctx.stroke();
+                }
+
+                // Рисуем тело ноты (наклонный овал)
+                ctx.save();
+                ctx.translate(centerX, targetY);
+                ctx.rotate(-0.25);
+                ctx.beginPath();
+                ctx.arc(0, 0, 13, 0, Math.PI * 2, false);
+                ctx.scale(1.35, 0.85);
+                ctx.fillStyle = '#212121';
+                ctx.fill();
+                ctx.restore();
+
+                // Рисуем штиль (вертикальную палочку)
+                ctx.beginPath();
+                ctx.lineWidth = 3;
+                if (note === "си" || note === "ля") {
+                    // Штиль идет вниз от левого края головки ноты
+                    ctx.moveTo(centerX - 12, targetY);
+                    ctx.lineTo(centerX - 12, targetY + 52);
+                } else {
+                    // Штиль идет вверх от правого края головки ноты
+                    ctx.moveTo(centerX + 12, targetY);
+                    ctx.lineTo(centerX + 12, targetY - 52);
+                }
+                ctx.stroke();
+            },
+
+            endGame(isWin, customMessage = "") {
+                clearInterval(this.timerInterval);
+                this.switchScreen('screen-result');
+                
+                let m = Math.floor((this.timerLimit - this.timerSeconds) / 60);
+                let s = (this.timerLimit - this.timerSeconds) % 60;
+
+                document.getElementById('res-score').innerText = this.score;
+                document.getElementById('res-correct').innerText = `${this.currentQuestIndex}/${this.totalQuests}`;
+                document.getElementById('res-time').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+
+                if (isWin) {
+                    AudioEngine.playWin();
+                    document.getElementById('result-title').innerText = "Триумф! 🏆";
+                    document.getElementById('result-message').innerText = "Ты невероятен! Все 60 заданий успешно пройдены. Ты — истинный Магистр Музыкального Искусства!";
+                    this.saveBestScore();
+                } else {
+                    AudioEngine.playOver();
+                    document.getElementById('result-title').innerText = "Попробуй еще раз!";
+                    document.getElementById('result-message').innerText = customMessage || "Квест прерван. Твои знания растут с каждой попыткой, не останавливайся!";
+                }
+            },
+
+            saveBestScore() {
+                let currentBest = localStorage.getItem('music_marathon_best') || 0;
+                if (this.score > currentBest) {
+                    localStorage.setItem('music_marathon_best', this.score);
+                }
+            },
+
+            loadBestScore() {
+                let currentBest = localStorage.getItem('music_marathon_best');
+                let display = document.getElementById('best-score-display');
+                if (currentBest) {
+                    display.innerHTML = `🌟 Рекорд марафона: <b>${currentBest}</b> очков 🌟`;
+                } else {
+                    display.innerText = "";
+                }
+            }
+        };
+
+        // Запуск при загрузке страницы
+        window.onload = () => {
+            game.init();
+        };
+    </script>
+</body>
+</html>
